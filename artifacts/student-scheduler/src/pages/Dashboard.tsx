@@ -24,7 +24,7 @@ export default function Dashboard({ profile }: Props) {
   const holidayName = isHoliday(today);
   const quote   = getTodayQuote();
 
-  const tasks  = restDay ? HOLIDAY_SCHEDULE : getScheduleForUser(profile.dinnerSlot);
+  const tasks  = restDay ? HOLIDAY_SCHEDULE : getScheduleForUser(profile.dinnerTime);
   const [checked, setChecked]     = useState<Record<string,boolean>>({});
   const [streakData, setStreakData]= useState({ streak: 0, lastDate: "" });
   const [allDoneBanner, setAllDoneBanner] = useState(false);

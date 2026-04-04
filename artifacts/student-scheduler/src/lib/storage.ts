@@ -1,5 +1,5 @@
-import type { UserProfile, DinnerSlot } from "./data";
-import { AVATAR_OPTIONS } from "./data";
+import type { UserProfile, DinnerTime } from "./data";
+import { AVATAR_OPTIONS, DEFAULT_DINNER_TIME } from "./data";
 
 // ── generic helpers ────────────────────────────────────────────────────────────
 export function loadFromStorage<T>(key: string, fallback: T): T {
@@ -14,37 +14,44 @@ export function saveToStorage<T>(key: string, value: T) {
 }
 
 // ── profile management ─────────────────────────────────────────────────────────
-const PROFILES_KEY = "zs_profiles";
+const PROFILES_KEY   = "zs_profiles";
 const ACTIVE_USER_KEY = "zs_active_user";
 
 export function loadProfiles(): UserProfile[] {
   const stored = loadFromStorage<UserProfile[]>(PROFILES_KEY, []);
   if (stored.length === 0) {
-    // seed two default profiles on first launch
     const defaults: UserProfile[] = [
-      { id: "user_1", name: "User 1", avatar: "🌸", dinnerSlot: "7-8", createdAt: new Date().toISOString() },
-      { id: "user_2", name: "User 2", avatar: "🎯", dinnerSlot: "8-9", createdAt: new Date().toISOString() },
+      { id: "user_1", name: "User 1", avatar: "🌸", dinnerTime: "19:00", createdAt: new Date().toISOString() },
+      { id: "user_2", name: "User 2", avatar: "🎯", dinnerTime: "20:00", createdAt: new Date().toISOString() },
     ];
     saveToStorage(PROFILES_KEY, defaults);
     return defaults;
   }
-  return stored;
+  // migrate old dinnerSlot → dinnerTime
+  const migrated = stored.map(p => {
+    if ((p as any).dinnerSlot && !p.dinnerTime) {
+      const slot = (p as any).dinnerSlot;
+      return { ...p, dinnerTime: slot === "7-8" ? "19:00" : "20:00" };
+    }
+    return p;
+  });
+  return migrated;
 }
 
 export function saveProfiles(profiles: UserProfile[]) {
   saveToStorage(PROFILES_KEY, profiles);
 }
 
-export function createProfile(name: string, avatar: string, dinnerSlot: DinnerSlot): UserProfile {
+export function createProfile(name: string, avatar: string, dinnerTime: DinnerTime): UserProfile {
   const id = `user_${Date.now()}`;
-  const profile: UserProfile = { id, name: name.trim() || "New Member", avatar, dinnerSlot, createdAt: new Date().toISOString() };
+  const profile: UserProfile = { id, name: name.trim() || "New Member", avatar, dinnerTime, createdAt: new Date().toISOString() };
   const profiles = loadProfiles();
   profiles.push(profile);
   saveProfiles(profiles);
   return profile;
 }
 
-export function updateProfile(id: string, updates: Partial<Pick<UserProfile, "name" | "avatar" | "dinnerSlot">>) {
+export function updateProfile(id: string, updates: Partial<Pick<UserProfile, "name" | "avatar" | "dinnerTime">>) {
   const profiles = loadProfiles().map(p => p.id === id ? { ...p, ...updates } : p);
   saveProfiles(profiles);
 }
@@ -57,15 +64,14 @@ export function deleteProfile(id: string) {
 export function getActiveUserId(): string {
   return loadFromStorage<string>(ACTIVE_USER_KEY, "user_1");
 }
-
 export function setActiveUserId(id: string) {
   saveToStorage(ACTIVE_USER_KEY, id);
 }
 
-// ── per-user task state ────────────────────────────────────────────────────────
-function taskKey(userId: string, dateKey: string) { return `zs_${userId}_tasks_${dateKey}`; }
-function streakKey(userId: string) { return `zs_${userId}_streak`; }
-function puzzleKey(userId: string) { return `zs_${userId}_puzzles`; }
+// ── per-user data ──────────────────────────────────────────────────────────────
+function taskKey(uid: string, dk: string)  { return `zs_${uid}_tasks_${dk}`; }
+function streakKey(uid: string)             { return `zs_${uid}_streak`; }
+function puzzleKey(uid: string)             { return `zs_${uid}_puzzles`; }
 
 export function getCheckedTasks(userId: string, dateKey: string): Record<string, boolean> {
   return loadFromStorage<Record<string, boolean>>(taskKey(userId, dateKey), {});
