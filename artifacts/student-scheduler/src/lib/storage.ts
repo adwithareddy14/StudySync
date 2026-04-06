@@ -1,103 +1,109 @@
-import type { UserProfile, DinnerTime } from "./data";
-import { AVATAR_OPTIONS, DEFAULT_DINNER_TIME } from "./data";
+import type { UserProfile, DinnerTime, Task, Goal, FocusSession } from "./data";
+import { AVATAR_OPTIONS, DEFAULT_DINNER_TIME, XP_PER_TASK, XP_PER_PUZZLE, XP_PER_FOCUS } from "./data";
 
-// ── generic helpers ────────────────────────────────────────────────────────────
-export function loadFromStorage<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return fallback;
-    return JSON.parse(raw) as T;
-  } catch { return fallback; }
+export function load<T>(key: string, fallback: T): T {
+  try { const r=localStorage.getItem(key); return r===null?fallback:JSON.parse(r) as T; } catch { return fallback; }
 }
-export function saveToStorage<T>(key: string, value: T) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-}
+export function save<T>(key: string, v: T) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
 
-// ── profile management ─────────────────────────────────────────────────────────
-const PROFILES_KEY   = "zs_profiles";
-const ACTIVE_USER_KEY = "zs_active_user";
+// ── Profiles ──────────────────────────────────────────────────────────────────
+const PROFILES_KEY = "zs_profiles";
+const ACTIVE_KEY   = "zs_active_user";
 
 export function loadProfiles(): UserProfile[] {
-  const stored = loadFromStorage<UserProfile[]>(PROFILES_KEY, []);
+  const stored = load<UserProfile[]>(PROFILES_KEY, []);
   if (stored.length === 0) {
     const defaults: UserProfile[] = [
-      { id: "user_1", name: "User 1", avatar: "🌸", dinnerTime: "19:00", createdAt: new Date().toISOString() },
-      { id: "user_2", name: "User 2", avatar: "🎯", dinnerTime: "20:00", createdAt: new Date().toISOString() },
+      { id:"user_1", name:"User 1", avatar:"🌸", dinnerTime:"19:00", createdAt:new Date().toISOString() },
+      { id:"user_2", name:"User 2", avatar:"🎯", dinnerTime:"20:00", createdAt:new Date().toISOString() },
     ];
-    saveToStorage(PROFILES_KEY, defaults);
-    return defaults;
+    save(PROFILES_KEY, defaults); return defaults;
   }
-  // migrate old dinnerSlot → dinnerTime
-  const migrated = stored.map(p => {
+  return stored.map(p => {
     if ((p as any).dinnerSlot && !p.dinnerTime) {
-      const slot = (p as any).dinnerSlot;
-      return { ...p, dinnerTime: slot === "7-8" ? "19:00" : "20:00" };
+      return { ...p, dinnerTime: (p as any).dinnerSlot==="7-8"?"19:00":"20:00" };
     }
     return p;
   });
-  return migrated;
 }
-
-export function saveProfiles(profiles: UserProfile[]) {
-  saveToStorage(PROFILES_KEY, profiles);
-}
-
+export function saveProfiles(profiles: UserProfile[]) { save(PROFILES_KEY, profiles); }
 export function createProfile(name: string, avatar: string, dinnerTime: DinnerTime): UserProfile {
-  const id = `user_${Date.now()}`;
-  const profile: UserProfile = { id, name: name.trim() || "New Member", avatar, dinnerTime, createdAt: new Date().toISOString() };
-  const profiles = loadProfiles();
-  profiles.push(profile);
-  saveProfiles(profiles);
-  return profile;
+  const p: UserProfile = { id:`user_${Date.now()}`, name:name.trim()||"New Member", avatar, dinnerTime, createdAt:new Date().toISOString() };
+  const profiles = loadProfiles(); profiles.push(p); saveProfiles(profiles); return p;
+}
+export function updateProfile(id: string, updates: Partial<Pick<UserProfile,"name"|"avatar"|"dinnerTime">>) {
+  saveProfiles(loadProfiles().map(p=>p.id===id?{...p,...updates}:p));
+}
+export function deleteProfile(id: string) { saveProfiles(loadProfiles().filter(p=>p.id!==id)); }
+export function getActiveUserId() { return load<string>(ACTIVE_KEY, "user_1"); }
+export function setActiveUserId(id: string) { save(ACTIVE_KEY, id); }
+
+// ── XP / Stats ────────────────────────────────────────────────────────────────
+interface UserStats { xp: number; streak: number; lastActiveDate: string; totalFocusMin: number; }
+function statsKey(uid: string) { return `zs_stats_${uid}`; }
+export function getUserStats(uid: string): UserStats {
+  return load<UserStats>(statsKey(uid), { xp:0, streak:0, lastActiveDate:"", totalFocusMin:0 });
+}
+export function addXP(uid: string, amount: number) {
+  const s = getUserStats(uid); save(statsKey(uid), { ...s, xp:s.xp+amount });
+}
+export function updateStreak(uid: string) {
+  const s = getUserStats(uid);
+  const today = new Date().toISOString().slice(0,10);
+  if (s.lastActiveDate === today) return;
+  const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  const newStreak = s.lastActiveDate===yesterday ? s.streak+1 : 1;
+  save(statsKey(uid), { ...s, streak:newStreak, lastActiveDate:today });
+}
+export function addFocusMinutes(uid: string, minutes: number) {
+  const s = getUserStats(uid);
+  save(statsKey(uid), { ...s, totalFocusMin:s.totalFocusMin+minutes });
+  addXP(uid, XP_PER_FOCUS);
 }
 
-export function updateProfile(id: string, updates: Partial<Pick<UserProfile, "name" | "avatar" | "dinnerTime">>) {
-  const profiles = loadProfiles().map(p => p.id === id ? { ...p, ...updates } : p);
-  saveProfiles(profiles);
+// ── Tasks ─────────────────────────────────────────────────────────────────────
+function tasksKey(uid: string) { return `zs_tasks_${uid}`; }
+export function loadTasks(uid: string): Task[] { return load<Task[]>(tasksKey(uid), []); }
+export function saveTasks(uid: string, tasks: Task[]) { save(tasksKey(uid), tasks); }
+export function addTask(uid: string, t: Omit<Task,"id"|"userId"|"createdAt"|"completed">): Task {
+  const task: Task = { ...t, id:`task_${Date.now()}`, userId:uid, createdAt:new Date().toISOString(), completed:false };
+  const tasks = loadTasks(uid); tasks.unshift(task); saveTasks(uid, tasks); return task;
+}
+export function completeTask(uid: string, taskId: string): boolean {
+  const tasks = loadTasks(uid);
+  const i = tasks.findIndex(t=>t.id===taskId);
+  if (i===-1) return false;
+  if (!tasks[i].completed) { tasks[i].completed=true; tasks[i].completedAt=new Date().toISOString(); addXP(uid, XP_PER_TASK); updateStreak(uid); }
+  saveTasks(uid, tasks); return true;
+}
+export function deleteTask(uid: string, taskId: string) { saveTasks(uid, loadTasks(uid).filter(t=>t.id!==taskId)); }
+
+// ── Goals ─────────────────────────────────────────────────────────────────────
+function goalsKey(uid: string) { return `zs_goals_${uid}`; }
+export function loadGoals(uid: string): Goal[] { return load<Goal[]>(goalsKey(uid), []); }
+export function saveGoals(uid: string, goals: Goal[]) { save(goalsKey(uid), goals); }
+export function addGoal(uid: string, g: Omit<Goal,"id"|"userId"|"createdAt"|"status">): Goal {
+  const goal: Goal = { ...g, id:`goal_${Date.now()}`, userId:uid, createdAt:new Date().toISOString(), status:"active" };
+  const goals = loadGoals(uid); goals.unshift(goal); saveGoals(uid, goals); return goal;
+}
+export function completeGoal(uid: string, goalId: string) {
+  saveGoals(uid, loadGoals(uid).map(g=>g.id===goalId?{...g,status:"completed" as const,completedAt:new Date().toISOString()}:g));
+  addXP(uid, 25);
+}
+export function deleteGoal(uid: string, goalId: string) { saveGoals(uid, loadGoals(uid).filter(g=>g.id!==goalId)); }
+
+// ── Puzzle stats ──────────────────────────────────────────────────────────────
+function puzzleKey(uid: string, type?: string) { return `zs_puzzle_${uid}${type?"_"+type:""}`; }
+export function getPuzzleStats(uid: string, type?: string): { solved:number; attempted:number } {
+  return load(puzzleKey(uid,type), { solved:0, attempted:0 });
+}
+export function incrementPuzzleStat(uid: string, solved: boolean, type?: string) {
+  const s = getPuzzleStats(uid, type);
+  save(puzzleKey(uid,type), { solved:s.solved+(solved?1:0), attempted:s.attempted+1 });
+  if (solved) addXP(uid, XP_PER_PUZZLE);
 }
 
-export function deleteProfile(id: string) {
-  const profiles = loadProfiles().filter(p => p.id !== id);
-  saveProfiles(profiles);
-}
-
-export function getActiveUserId(): string {
-  return loadFromStorage<string>(ACTIVE_USER_KEY, "user_1");
-}
-export function setActiveUserId(id: string) {
-  saveToStorage(ACTIVE_USER_KEY, id);
-}
-
-// ── per-user data ──────────────────────────────────────────────────────────────
-function taskKey(uid: string, dk: string)  { return `zs_${uid}_tasks_${dk}`; }
-function streakKey(uid: string)             { return `zs_${uid}_streak`; }
-function puzzleKey(uid: string)             { return `zs_${uid}_puzzles`; }
-
-export function getCheckedTasks(userId: string, dateKey: string): Record<string, boolean> {
-  return loadFromStorage<Record<string, boolean>>(taskKey(userId, dateKey), {});
-}
-export function setCheckedTasks(userId: string, dateKey: string, tasks: Record<string, boolean>) {
-  saveToStorage(taskKey(userId, dateKey), tasks);
-}
-
-export function getStreak(userId: string): { streak: number; lastDate: string } {
-  return loadFromStorage(streakKey(userId), { streak: 0, lastDate: "" });
-}
-export function updateStreak(userId: string, dateKey: string, allDone: boolean) {
-  if (!allDone) return;
-  const current = getStreak(userId);
-  if (current.lastDate === dateKey) return;
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,"0")}-${String(yesterday.getDate()).padStart(2,"0")}`;
-  const newStreak = current.lastDate === yKey ? current.streak + 1 : 1;
-  saveToStorage(streakKey(userId), { streak: newStreak, lastDate: dateKey });
-}
-
-export function getPuzzleStats(userId: string): { solved: number; attempted: number } {
-  return loadFromStorage(puzzleKey(userId), { solved: 0, attempted: 0 });
-}
-export function incrementPuzzleStat(userId: string, solved: boolean) {
-  const s = getPuzzleStats(userId);
-  saveToStorage(puzzleKey(userId), { solved: s.solved + (solved ? 1 : 0), attempted: s.attempted + 1 });
-}
+// ── Schedule tick-off ─────────────────────────────────────────────────────────
+function schedKey(uid: string, dateKey: string) { return `zs_sched_${uid}_${dateKey}`; }
+export function getCheckedTasks(uid: string, dk: string): Record<string,boolean> { return load(schedKey(uid,dk), {}); }
+export function setCheckedTasks(uid: string, dk: string, tasks: Record<string,boolean>) { save(schedKey(uid,dk), tasks); }
