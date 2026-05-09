@@ -5,131 +5,281 @@ import type { UserProfile } from "@/lib/data";
 
 interface Props { onLogin: (profile: UserProfile) => void; }
 
+type Tab = "login" | "signup";
+
+const GRADE_OPTIONS = [
+  "Grade 1","Grade 2","Grade 3","Grade 4","Grade 5",
+  "Grade 6","Grade 7","Grade 8","Grade 9","Grade 10",
+  "Grade 11","Grade 12",
+  "1st Year College","2nd Year College","3rd Year College","4th Year College",
+  "Postgraduate","Other",
+];
+
 export default function LoginPage({ onLogin }: Props) {
-  const [tab, setTab] = useState<"login"|"signup">("login");
-  const [name, setName]       = useState("");
-  const [password, setPassword] = useState("");
-  const [avatar, setAvatar]   = useState(AVATAR_OPTIONS[0]);
-  const [error, setError]     = useState("");
-  const [showPw, setShowPw]   = useState(false);
+  const [tab, setTab] = useState<Tab>("login");
+
+  // Login state
+  const [loginName, setLoginName]   = useState("");
+  const [loginPw,   setLoginPw]     = useState("");
+  const [loginErr,  setLoginErr]    = useState("");
+  const [showLoginPw, setShowLoginPw] = useState(false);
+
+  // Signup state
+  const [signName,   setSignName]   = useState("");
+  const [signPw,     setSignPw]     = useState("");
+  const [signPwConf, setSignPwConf] = useState("");
+  const [signDob,    setSignDob]    = useState("");
+  const [signGrade,  setSignGrade]  = useState("");
+  const [signSchool, setSignSchool] = useState("");
+  const [signAvatar, setSignAvatar] = useState(AVATAR_OPTIONS[0]);
+  const [showSignPw, setShowSignPw] = useState(false);
+  const [signErr,    setSignErr]    = useState("");
 
   const profiles = loadProfiles();
 
-  function handleLogin(e?: React.FormEvent) {
-    e?.preventDefault(); setError("");
-    if (!name.trim()) { setError("Please enter your username."); return; }
-    const result = loginUser(name.trim(), password);
-    if ("error" in result) { setError(result.error); return; }
+  function handleLogin(e: React.FormEvent) {
+    e.preventDefault(); setLoginErr("");
+    if (!loginName.trim()) { setLoginErr("Please enter your username."); return; }
+    if (!loginPw)          { setLoginErr("Please enter your password."); return; }
+    const result = loginUser(loginName.trim(), loginPw);
+    if ("error" in result) { setLoginErr(result.error); return; }
     setSession(result.id); onLogin(result);
   }
 
-  function handleSignup(e?: React.FormEvent) {
-    e?.preventDefault(); setError("");
-    if (!name.trim()) { setError("Please enter a username."); return; }
-    if (name.trim().length < 2) { setError("Username must be at least 2 characters."); return; }
-    const result = registerUser(name.trim(), avatar, password);
-    if ("error" in result) { setError(result.error); return; }
+  function handleSignup(e: React.FormEvent) {
+    e.preventDefault(); setSignErr("");
+    if (!signName.trim())   { setSignErr("Name / username is required."); return; }
+    if (signName.trim().length < 2) { setSignErr("Name must be at least 2 characters."); return; }
+    if (!signPw)            { setSignErr("Password is required."); return; }
+    if (signPw.length < 4)  { setSignErr("Password must be at least 4 characters."); return; }
+    if (signPw !== signPwConf) { setSignErr("Passwords do not match."); return; }
+    if (!signDob)           { setSignErr("Date of birth is required."); return; }
+    if (!signGrade)         { setSignErr("Please select your grade / year."); return; }
+    const result = registerUser(signName.trim(), signAvatar, signPw, signDob, signGrade, signSchool);
+    if ("error" in result) { setSignErr(result.error); return; }
     setSession(result.id); onLogin(result);
   }
 
-  function quickLogin(p: UserProfile) {
-    setError("");
-    if (p.password) { setTab("login"); setName(p.name); setError("This account has a password. Please log in below."); return; }
-    setSession(p.id); onLogin(p);
+  function switchTab(t: Tab) {
+    setTab(t); setLoginErr(""); setSignErr("");
   }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        {/* Logo */}
+      <div className="w-full max-w-md space-y-5">
+
+        {/* Branding */}
         <div className="flex flex-col items-center gap-3 mb-2">
-          <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shadow-2xl shadow-primary/40">
-            <span className="text-white font-display font-extrabold text-2xl">S</span>
+          <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center shadow-2xl shadow-primary/40">
+            <span className="text-white font-display font-extrabold text-3xl">S</span>
           </div>
           <div className="text-center">
             <h1 className="text-3xl font-display font-extrabold text-foreground">StudySync</h1>
-            <p className="text-muted-foreground text-sm mt-1">Your academic command center</p>
+            <p className="text-muted-foreground text-sm mt-0.5">Your academic command center</p>
           </div>
         </div>
 
-        {/* Existing users quick-login */}
-        {profiles.length > 0 && (
+        {/* Existing users list (only show if any exist) */}
+        {profiles.length > 0 && tab === "login" && (
           <div className="bg-card border border-card-border rounded-xl p-4">
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3">Existing Accounts</p>
-            <div className="space-y-2 max-h-48 overflow-y-auto">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3">
+              {profiles.length} Account{profiles.length>1?"s":""} on this device
+            </p>
+            <div className="space-y-1.5 max-h-36 overflow-y-auto">
               {profiles.map(p => (
-                <button key={p.id} onClick={() => quickLogin(p)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-left group">
-                  <span className="text-2xl">{p.avatar}</span>
+                <button key={p.id} onClick={() => setLoginName(p.name)}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg border transition-all text-left group
+                    ${loginName===p.name ? "border-primary/40 bg-primary/8" : "border-border hover:border-primary/30 hover:bg-muted/20"}`}>
+                  <span className="text-xl">{p.avatar}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm text-foreground">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">{p.password ? "🔒 Password protected" : "Click to log in"}</p>
+                    <p className="font-bold text-sm text-foreground truncate">{p.name}</p>
+                    {p.grade && <p className="text-xs text-muted-foreground">{p.grade}{p.school ? ` · ${p.school}` : ""}</p>}
                   </div>
-                  <svg className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/></svg>
+                  <svg className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary/60 transition-colors flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/></svg>
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {/* Auth form */}
-        <div className="bg-card border border-card-border rounded-xl overflow-hidden">
+        {/* Auth card */}
+        <div className="bg-card border border-card-border rounded-xl overflow-hidden shadow-xl">
           {/* Tabs */}
           <div className="flex border-b border-border">
-            <button onClick={() => { setTab("login"); setError(""); }} className={`flex-1 py-3 text-sm font-bold transition-colors ${tab==="login" ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}>Log In</button>
-            <button onClick={() => { setTab("signup"); setError(""); }} className={`flex-1 py-3 text-sm font-bold transition-colors ${tab==="signup" ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}>Create Account</button>
+            <button onClick={() => switchTab("login")}
+              className={`flex-1 py-3.5 text-sm font-bold transition-colors ${tab==="login" ? "text-primary border-b-2 border-primary bg-primary/5" : "text-muted-foreground hover:text-foreground"}`}>
+              Log In
+            </button>
+            <button onClick={() => switchTab("signup")}
+              className={`flex-1 py-3.5 text-sm font-bold transition-colors ${tab==="signup" ? "text-primary border-b-2 border-primary bg-primary/5" : "text-muted-foreground hover:text-foreground"}`}>
+              Create Account
+            </button>
           </div>
 
-          <form onSubmit={tab==="login" ? handleLogin : handleSignup} className="p-5 space-y-4">
-            {/* Avatar picker (signup only) */}
-            {tab === "signup" && (
+          {/* ── LOGIN FORM ── */}
+          {tab === "login" && (
+            <form onSubmit={handleLogin} className="p-6 space-y-4">
               <div>
-                <label className="text-xs font-semibold text-muted-foreground mb-2 block">Pick an Avatar</label>
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Username</label>
+                <input
+                  className="w-full border border-border rounded-lg px-3.5 py-3 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground/40"
+                  placeholder="Enter your username"
+                  value={loginName} onChange={e => setLoginName(e.target.value)}
+                  autoFocus maxLength={30} autoComplete="username"/>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Password</label>
+                <div className="relative">
+                  <input
+                    type={showLoginPw ? "text" : "password"}
+                    className="w-full border border-border rounded-lg px-3.5 py-3 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 pr-14 placeholder:text-muted-foreground/40"
+                    placeholder="Enter your password"
+                    value={loginPw} onChange={e => setLoginPw(e.target.value)}
+                    autoComplete="current-password"/>
+                  <button type="button" onClick={() => setShowLoginPw(s=>!s)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground font-medium px-1">
+                    {showLoginPw ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
+              {loginErr && (
+                <div className="bg-red-500/10 border border-red-500/25 rounded-lg px-3.5 py-2.5">
+                  <p className="text-red-400 text-xs font-medium">{loginErr}</p>
+                </div>
+              )}
+              <button type="submit"
+                className="w-full bg-primary text-primary-foreground py-3 rounded-lg text-sm font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20 mt-1">
+                Log In
+              </button>
+              <p className="text-center text-xs text-muted-foreground">
+                New here?{" "}
+                <button type="button" onClick={() => switchTab("signup")} className="text-primary font-semibold hover:underline">
+                  Create an account
+                </button>
+              </p>
+            </form>
+          )}
+
+          {/* ── SIGNUP FORM ── */}
+          {tab === "signup" && (
+            <form onSubmit={handleSignup} className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+
+              {/* Avatar picker */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground mb-2 block">Choose Avatar</label>
                 <div className="flex flex-wrap gap-1.5">
                   {AVATAR_OPTIONS.map(av => (
-                    <button type="button" key={av} onClick={() => setAvatar(av)}
-                      className={`text-xl w-9 h-9 rounded-lg flex items-center justify-center transition-all ${avatar===av ? "bg-primary/25 ring-2 ring-primary" : "hover:bg-muted border border-border"}`}>{av}</button>
+                    <button type="button" key={av} onClick={() => setSignAvatar(av)}
+                      className={`text-lg w-9 h-9 rounded-lg flex items-center justify-center transition-all
+                        ${signAvatar===av ? "bg-primary/25 ring-2 ring-primary scale-110" : "border border-border hover:bg-muted/40"}`}>
+                      {av}
+                    </button>
                   ))}
                 </div>
               </div>
-            )}
 
-            {/* Username */}
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Username</label>
-              <input className="w-full border border-border rounded-lg px-3 py-2.5 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground/50"
-                placeholder={tab==="signup" ? "Choose a username" : "Your username"}
-                value={name} onChange={e => setName(e.target.value)} autoFocus maxLength={30} />
-            </div>
+              {/* Name */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                  Full Name / Username <span className="text-red-400">*</span>
+                </label>
+                <input
+                  className="w-full border border-border rounded-lg px-3.5 py-3 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground/40"
+                  placeholder="e.g. Priya Sharma"
+                  value={signName} onChange={e => setSignName(e.target.value)}
+                  autoFocus maxLength={40} autoComplete="name"/>
+              </div>
 
-            {/* Password */}
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
-                Password {tab==="signup" && <span className="font-normal text-muted-foreground/70">(optional)</span>}
-              </label>
-              <div className="relative">
-                <input className="w-full border border-border rounded-lg px-3 py-2.5 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 pr-10 placeholder:text-muted-foreground/50"
-                  type={showPw ? "text" : "password"}
-                  placeholder={tab==="signup" ? "Leave empty for no password" : "Your password"}
-                  value={password} onChange={e => setPassword(e.target.value)} />
-                <button type="button" onClick={() => setShowPw(s=>!s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs">
-                  {showPw ? "Hide" : "Show"}
+              {/* Date of Birth */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                  Date of Birth <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="date"
+                  className="w-full border border-border rounded-lg px-3.5 py-3 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 [color-scheme:dark]"
+                  value={signDob} onChange={e => setSignDob(e.target.value)}
+                  max={new Date().toISOString().slice(0,10)}/>
+              </div>
+
+              {/* Grade / Year */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                  Grade / Year <span className="text-red-400">*</span>
+                </label>
+                <select
+                  className="w-full border border-border rounded-lg px-3.5 py-3 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  value={signGrade} onChange={e => setSignGrade(e.target.value)}>
+                  <option value="">Select your grade / year…</option>
+                  {GRADE_OPTIONS.map(g => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </div>
+
+              {/* School / Institution */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">School / Institution</label>
+                <input
+                  className="w-full border border-border rounded-lg px-3.5 py-3 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground/40"
+                  placeholder="e.g. St. Mary's High School (optional)"
+                  value={signSchool} onChange={e => setSignSchool(e.target.value)}
+                  maxLength={60} autoComplete="organization"/>
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                  Password <span className="text-red-400">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type={showSignPw ? "text" : "password"}
+                    className="w-full border border-border rounded-lg px-3.5 py-3 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 pr-14 placeholder:text-muted-foreground/40"
+                    placeholder="At least 4 characters"
+                    value={signPw} onChange={e => setSignPw(e.target.value)}
+                    autoComplete="new-password"/>
+                  <button type="button" onClick={() => setShowSignPw(s=>!s)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground font-medium px-1">
+                    {showSignPw ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Confirm Password */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                  Confirm Password <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type={showSignPw ? "text" : "password"}
+                  className="w-full border border-border rounded-lg px-3.5 py-3 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground/40"
+                  placeholder="Re-enter your password"
+                  value={signPwConf} onChange={e => setSignPwConf(e.target.value)}
+                  autoComplete="new-password"/>
+              </div>
+
+              {/* Error */}
+              {signErr && (
+                <div className="bg-red-500/10 border border-red-500/25 rounded-lg px-3.5 py-2.5">
+                  <p className="text-red-400 text-xs font-medium">{signErr}</p>
+                </div>
+              )}
+
+              {/* Required note */}
+              <p className="text-xs text-muted-foreground/60"><span className="text-red-400">*</span> Required fields</p>
+
+              <button type="submit"
+                className="w-full bg-primary text-primary-foreground py-3 rounded-lg text-sm font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20">
+                Create Account & Start
+              </button>
+
+              <p className="text-center text-xs text-muted-foreground">
+                Already have an account?{" "}
+                <button type="button" onClick={() => switchTab("login")} className="text-primary font-semibold hover:underline">
+                  Log in
                 </button>
-              </div>
-            </div>
-
-            {/* Error */}
-            {error && (
-              <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
-                <p className="text-red-400 text-xs font-medium">{error}</p>
-              </div>
-            )}
-
-            {/* Submit */}
-            <button type="submit" className="w-full bg-primary text-primary-foreground py-3 rounded-lg text-sm font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20">
-              {tab==="login" ? "Log In" : "Create Account & Start"}
-            </button>
-          </form>
+              </p>
+            </form>
+          )}
         </div>
 
         <p className="text-center text-xs text-muted-foreground">

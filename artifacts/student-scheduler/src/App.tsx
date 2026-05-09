@@ -1,8 +1,7 @@
 import { useState, createContext, useContext } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { loadProfiles, updateProfile, deleteProfile, getSession, setSession, clearSession } from "@/lib/storage";
+import { loadProfiles, updateProfile, deleteProfile, getSession, clearSession, purgeDefaultUsers } from "@/lib/storage";
 import type { UserProfile } from "@/lib/data";
-import { AVATAR_OPTIONS } from "@/lib/data";
 import LoginPage from "@/pages/LoginPage";
 import Dashboard from "@/pages/Dashboard";
 import TasksPage from "@/pages/TasksPage";
@@ -43,6 +42,7 @@ const NAV_ITEMS: {id:Page;label:string;icon:React.ReactNode}[] = [
 ];
 
 function resolveSession(): UserProfile | null {
+  purgeDefaultUsers();
   const id = getSession();
   if (!id) return null;
   return loadProfiles().find(p => p.id === id) ?? null;
@@ -57,9 +57,9 @@ function AppContent() {
 
   function handleLogout() { clearSession(); setUser(null); }
 
-  function handleUpdate(name:string, avatar:string, password:string) {
+  function handleUpdate(name:string, avatar:string, password:string, grade:string, school:string) {
     if (!user) return;
-    updateProfile(user.id, {name, avatar, password});
+    updateProfile(user.id, {name, avatar, password, grade, school});
     const updated = loadProfiles().find(p=>p.id===user.id);
     if (updated) setUser(updated);
   }

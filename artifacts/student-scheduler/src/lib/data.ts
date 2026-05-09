@@ -3,6 +3,9 @@ export interface UserProfile {
   name: string;
   avatar: string;
   password: string;
+  dob: string;
+  grade: string;
+  school: string;
   createdAt: string;
 }
 
@@ -42,7 +45,7 @@ export interface ScheduleBlock {
 export const AVATAR_OPTIONS = [
   "🌸","🎯","⭐","🦋","🌙","🔥","🎨","🌿","🦁","🐬",
   "🌺","🎵","🦊","💎","🌈","🚀","🍀","🦅","🌻","🐻",
-  "🦄","🐉","🏆","🎭","🦉","🌊","⚡","🎪","🦋","🌴",
+  "🦄","🐉","🏆","🎭","🦉","🌊","⚡","🎪","🦜","🌴",
 ];
 
 export const XP_PER_TASK   = 10;

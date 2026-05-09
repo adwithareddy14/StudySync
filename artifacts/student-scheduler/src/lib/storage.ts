@@ -17,23 +17,37 @@ export function getSession(): string | null { return sessionStorage.getItem(SESS
 export function setSession(id: string)       { sessionStorage.setItem(SESSION_KEY, id); }
 export function clearSession()               { sessionStorage.removeItem(SESSION_KEY); }
 
-export function registerUser(name: string, avatar: string, password: string): UserProfile | { error: string } {
+export function purgeDefaultUsers() {
+  const profiles = loadProfiles();
+  const cleaned = profiles.filter(p =>
+    p.password && p.name !== "User 1" && p.name !== "User 2" && p.id !== "user_1" && p.id !== "user_2"
+  );
+  if (cleaned.length !== profiles.length) saveProfiles(cleaned);
+}
+
+export function registerUser(
+  name: string, avatar: string, password: string,
+  dob: string, grade: string, school: string
+): UserProfile | { error: string } {
   const profiles = loadProfiles();
   if (profiles.find(p => p.name.toLowerCase() === name.toLowerCase()))
     return { error: "Username already taken. Choose a different name." };
-  const profile: UserProfile = { id:`user_${Date.now()}`, name:name.trim(), avatar, password, createdAt:new Date().toISOString() };
+  const profile: UserProfile = {
+    id: `user_${Date.now()}`, name: name.trim(), avatar, password,
+    dob, grade: grade.trim(), school: school.trim(), createdAt: new Date().toISOString()
+  };
   profiles.push(profile); saveProfiles(profiles); return profile;
 }
 
 export function loginUser(name: string, password: string): UserProfile | { error: string } {
   const profiles = loadProfiles();
   const p = profiles.find(u => u.name.toLowerCase() === name.toLowerCase());
-  if (!p) return { error: "No account found with that name." };
-  if (p.password && p.password !== password) return { error: "Incorrect password." };
+  if (!p) return { error: "No account found with that username." };
+  if (p.password !== password) return { error: "Incorrect password." };
   return p;
 }
 
-export function updateProfile(id: string, updates: Partial<Pick<UserProfile,"name"|"avatar"|"password">>) {
+export function updateProfile(id: string, updates: Partial<Pick<UserProfile,"name"|"avatar"|"password"|"grade"|"school">>) {
   saveProfiles(loadProfiles().map(p => p.id===id ? {...p,...updates} : p));
 }
 
