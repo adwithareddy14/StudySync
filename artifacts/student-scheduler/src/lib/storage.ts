@@ -27,14 +27,14 @@ export function purgeDefaultUsers() {
 
 export function registerUser(
   name: string, avatar: string, password: string,
-  dob: string, grade: string, school: string
+  grade: string, school: string
 ): UserProfile | { error: string } {
   const profiles = loadProfiles();
   if (profiles.find(p => p.name.toLowerCase() === name.toLowerCase()))
     return { error: "Username already taken. Choose a different name." };
   const profile: UserProfile = {
     id: `user_${Date.now()}`, name: name.trim(), avatar, password,
-    dob, grade: grade.trim(), school: school.trim(), createdAt: new Date().toISOString()
+    grade: grade.trim(), school: school.trim(), createdAt: new Date().toISOString()
   };
   profiles.push(profile); saveProfiles(profiles); return profile;
 }

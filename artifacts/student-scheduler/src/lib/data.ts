@@ -3,11 +3,50 @@ export interface UserProfile {
   name: string;
   avatar: string;
   password: string;
-  dob: string;
   grade: string;
   school: string;
   createdAt: string;
 }
+
+export type GradeLevel = "primary" | "middle" | "high" | "college" | "postgrad";
+
+export function getGradeLevel(grade: string): GradeLevel {
+  if (!grade) return "high";
+  if (/Grade [1-6]$/.test(grade)) return "primary";
+  if (/Grade [7-9]/.test(grade)) return "middle";
+  if (/Grade 1[0-2]/.test(grade)) return "high";
+  if (/College|Year/.test(grade)) return "college";
+  if (grade === "Postgraduate") return "postgrad";
+  return "high";
+}
+
+export const GRADE_META: Record<GradeLevel, { label: string; emoji: string; focus: string; greetingSuffix: string; tips: string[] }> = {
+  primary: {
+    label:"Primary School", emoji:"🌱", focus:"Build great study habits early",
+    greetingSuffix:"today is a great day to learn something new!",
+    tips:["Read for 20 minutes today","Keep your workspace tidy","Ask your teacher if you're unsure","Practice makes perfect"],
+  },
+  middle: {
+    label:"Middle School", emoji:"📖", focus:"Stay organized and curious",
+    greetingSuffix:"small steps every day lead to big results.",
+    tips:["Track all your assignments in one place","Review your notes after every class","A tidy desk means a tidy mind"],
+  },
+  high: {
+    label:"High School", emoji:"🎯", focus:"Prepare for your future",
+    greetingSuffix:"every effort you make now shapes your future.",
+    tips:["Understand concepts — don't just memorize","Start revision 2 weeks before exams","Balance studies with rest and exercise"],
+  },
+  college: {
+    label:"College / University", emoji:"🎓", focus:"Master time management",
+    greetingSuffix:"manage your time well and great results follow.",
+    tips:["Break big assignments into daily chunks","Review lecture notes within 24 hours","Protect 2–3 hours of deep work each day"],
+  },
+  postgrad: {
+    label:"Postgraduate Researcher", emoji:"🔬", focus:"Deep work and research excellence",
+    greetingSuffix:"deep work today compounds into breakthroughs tomorrow.",
+    tips:["Write every day, even just 200 words","Guard your deep-focus blocks fiercely","Engage with your research community regularly"],
+  },
+};
 
 export interface Task {
   id: string;
