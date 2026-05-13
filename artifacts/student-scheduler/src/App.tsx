@@ -47,9 +47,7 @@ const NAV_ITEMS: {id:Page;label:string;icon:React.ReactNode}[] = [
 
 function resolveSession(): UserProfile | null {
   purgeDefaultUsers();
-  const id = getSession();
-  if (!id) return null;
-  return loadProfiles().find(p => p.id === id) ?? null;
+  return null;
 }
 
 const pageVariants = {
