@@ -1,4 +1,4 @@
-import type { UserProfile, Task, Goal, ScheduleBlock } from "./data";
+import type { UserProfile, Task, Goal, ScheduleBlock, Habit } from "./data";
 import { XP_PER_TASK, XP_PER_PUZZLE, XP_PER_FOCUS } from "./data";
 
 export function load<T>(key: string, fallback: T): T {
@@ -122,6 +122,25 @@ export function toggleScheduleBlock(uid: string, dk: string, blockId: string) {
 }
 export function deleteScheduleBlock(uid: string, dk: string, blockId: string) {
   saveScheduleBlocks(uid, dk, loadScheduleBlocks(uid,dk).filter(b=>b.id!==blockId));
+}
+
+// ── Habits ────────────────────────────────────────────────────────────────────
+function habitsKey(uid: string) { return `zs_habits_${uid}`; }
+export function loadHabits(uid: string): Habit[] { return load(habitsKey(uid), []); }
+export function addHabit(uid: string, h: Pick<Habit,"title"|"icon">): void {
+  const habits = loadHabits(uid);
+  habits.push({ id:`h_${Date.now()}`, userId:uid, title:h.title, icon:h.icon, checkIns:[], createdAt:new Date().toISOString() });
+  save(habitsKey(uid), habits);
+}
+export function toggleHabitCheckIn(uid: string, habitId: string, dateKey: string): void {
+  save(habitsKey(uid), loadHabits(uid).map(h => {
+    if (h.id !== habitId) return h;
+    const has = h.checkIns.includes(dateKey);
+    return { ...h, checkIns: has ? h.checkIns.filter(d=>d!==dateKey) : [...h.checkIns, dateKey] };
+  }));
+}
+export function deleteHabit(uid: string, habitId: string): void {
+  save(habitsKey(uid), loadHabits(uid).filter(h=>h.id!==habitId));
 }
 
 // ── Puzzle stats ──────────────────────────────────────────────────────────────

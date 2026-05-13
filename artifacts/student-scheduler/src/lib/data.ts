@@ -33,6 +33,29 @@ export interface Goal {
   completedAt?: string;
 }
 
+export interface Habit {
+  id: string;
+  userId: string;
+  title: string;
+  icon: string;
+  checkIns: string[];
+  createdAt: string;
+}
+
+export function getHabitStreak(habit: Habit): number {
+  const today = new Date();
+  let streak = 0;
+  const d = new Date(today);
+  for (let i = 0; i < 365; i++) {
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    if (habit.checkIns.includes(key)) { streak++; }
+    else if (i === 0) { d.setDate(d.getDate()-1); continue; }
+    else break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
 export interface ScheduleBlock {
   id: string;
   title: string;

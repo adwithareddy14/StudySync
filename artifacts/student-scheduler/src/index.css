@@ -41,7 +41,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* ── LIGHT MODE — light blue-white with dark navy text ── */
+/* ── LIGHT MODE ── */
 :root {
   --background: 230 40% 96%;
   --foreground: 230 50% 12%;
@@ -56,7 +56,7 @@
   --popover: 0 0% 100%;
   --popover-foreground: 230 50% 12%;
 
-  --primary: 242 80% 60%;
+  --primary: 262 80% 50%;
   --primary-foreground: 0 0% 100%;
 
   --secondary: 215 80% 55%;
@@ -65,7 +65,7 @@
   --muted: 230 30% 92%;
   --muted-foreground: 230 25% 45%;
 
-  --accent: 262 75% 62%;
+  --accent: 142 70% 42%;
   --accent-foreground: 0 0% 100%;
 
   --destructive: 0 70% 52%;
@@ -74,54 +74,54 @@
   --sidebar: 230 45% 94%;
   --sidebar-foreground: 230 45% 15%;
   --sidebar-border: 230 25% 86%;
-  --sidebar-primary: 242 80% 60%;
+  --sidebar-primary: 262 80% 50%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 242 50% 90%;
-  --sidebar-accent-foreground: 242 70% 35%;
+  --sidebar-accent: 262 50% 90%;
+  --sidebar-accent-foreground: 262 70% 35%;
 
-  --app-font-sans: 'Nunito', sans-serif;
+  --app-font-sans: 'Inter', 'Nunito', sans-serif;
   --app-font-display: 'Poppins', sans-serif;
   --app-font-mono: 'Courier New', monospace;
   --radius: 0.75rem;
 }
 
-/* ── DARK MODE — deep navy blue ── */
+/* ── DARK MODE — deep navy #0F172A palette ── */
 .dark {
-  --background: 230 35% 7%;
-  --foreground: 225 40% 90%;
-  --border: 230 25% 18%;
-  --input: 230 25% 18%;
-  --ring: 242 80% 65%;
+  --background: 222 47% 7%;
+  --foreground: 213 31% 91%;
+  --border: 222 25% 16%;
+  --input: 222 25% 16%;
+  --ring: 262 83% 58%;
 
-  --card: 230 30% 11%;
-  --card-foreground: 225 40% 90%;
-  --card-border: 230 22% 18%;
+  --card: 222 40% 10%;
+  --card-foreground: 213 31% 91%;
+  --card-border: 222 28% 16%;
 
-  --popover: 230 30% 11%;
-  --popover-foreground: 225 40% 90%;
+  --popover: 222 40% 10%;
+  --popover-foreground: 213 31% 91%;
 
-  --primary: 242 80% 65%;
+  --primary: 262 83% 58%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 215 75% 60%;
+  --secondary: 217 91% 60%;
   --secondary-foreground: 0 0% 100%;
 
-  --muted: 230 25% 15%;
-  --muted-foreground: 225 20% 52%;
+  --muted: 222 30% 14%;
+  --muted-foreground: 215 20% 50%;
 
-  --accent: 262 70% 65%;
+  --accent: 142 70% 45%;
   --accent-foreground: 0 0% 100%;
 
   --destructive: 0 65% 58%;
   --destructive-foreground: 0 0% 100%;
 
-  --sidebar: 230 38% 9%;
-  --sidebar-foreground: 225 35% 82%;
-  --sidebar-border: 230 22% 16%;
-  --sidebar-primary: 242 80% 65%;
+  --sidebar: 222 47% 8%;
+  --sidebar-foreground: 213 25% 80%;
+  --sidebar-border: 222 25% 14%;
+  --sidebar-primary: 262 83% 58%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 242 35% 20%;
-  --sidebar-accent-foreground: 242 80% 78%;
+  --sidebar-accent: 262 35% 18%;
+  --sidebar-accent-foreground: 262 80% 78%;
 }
 
 @layer base {
@@ -130,10 +130,13 @@
   h1, h2, h3, h4 { font-family: var(--app-font-display); }
 }
 
-/* ── ANIMATIONS ─────────────────────────────────────────── */
+/* ── ANIMATIONS ──────────────────────────────────────────── */
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; } to { opacity: 1; }
 }
 @keyframes checkPop {
   0%   { transform: scale(1); }
@@ -141,29 +144,89 @@
   100% { transform: scale(1); }
 }
 @keyframes streakPulse {
-  0%, 100% { box-shadow: 0 0 0 0 hsl(242 80% 65% / 0.3); }
-  50%       { box-shadow: 0 0 0 10px hsl(242 80% 65% / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 hsl(262 83% 58% / 0.3); }
+  50%       { box-shadow: 0 0 0 10px hsl(262 83% 58% / 0); }
 }
 @keyframes slideIn {
   from { opacity: 0; transform: translateX(-12px); }
   to   { opacity: 1; transform: translateX(0); }
 }
-@keyframes neuronPulse {
-  0%,100% { opacity: 0.5; transform: scale(1); }
-  50%      { opacity: 1;   transform: scale(1.15); }
+@keyframes blobFloat {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  25%  { transform: translate(20px, -40px) scale(1.06) rotate(3deg); }
+  50%  { transform: translate(-15px, 20px) scale(0.96) rotate(-2deg); }
+  75%  { transform: translate(30px, 10px) scale(1.03) rotate(2deg); }
 }
-@keyframes brainWave {
-  0%   { transform: scaleX(0.95); }
-  50%  { transform: scaleX(1.05); }
-  100% { transform: scaleX(0.95); }
+@keyframes blobFloat2 {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  25%  { transform: translate(-25px, 30px) scale(1.05) rotate(-3deg); }
+  50%  { transform: translate(20px, -20px) scale(0.95) rotate(2deg); }
+  75%  { transform: translate(-10px, -30px) scale(1.04) rotate(-1deg); }
+}
+@keyframes blobFloat3 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%  { transform: translate(15px, -25px) scale(1.07); }
+  66%  { transform: translate(-20px, 15px) scale(0.94); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
-.fade-in-up     { animation: fadeInUp 0.35s ease both; }
-.check-pop      { animation: checkPop 0.28s ease; }
-.streak-pulse   { animation: streakPulse 2.4s ease-in-out infinite; }
-.slide-in       { animation: slideIn 0.3s ease both; }
-.neuron-pulse   { animation: neuronPulse 2s ease-in-out infinite; }
-.brain-wave     { animation: brainWave 3s ease-in-out infinite; }
+.fade-in-up   { animation: fadeInUp 0.4s ease both; }
+.fade-in      { animation: fadeIn 0.3s ease both; }
+.check-pop    { animation: checkPop 0.28s ease; }
+.streak-pulse { animation: streakPulse 2.4s ease-in-out infinite; }
+.slide-in     { animation: slideIn 0.3s ease both; }
+
+.blob-1 { animation: blobFloat  9s ease-in-out infinite; }
+.blob-2 { animation: blobFloat2 11s ease-in-out infinite; }
+.blob-3 { animation: blobFloat3 13s ease-in-out infinite; }
+
+/* ── GLASSMORPHISM ────────────────────────────────────────── */
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dark .glass {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ── GRADIENT BUTTON ──────────────────────────────────────── */
+.btn-gradient {
+  background: linear-gradient(135deg, hsl(262 83% 58%), hsl(217 91% 60%));
+  color: white;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  padding: 0.6rem 1.4rem;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 20px hsl(262 83% 58% / 0.35);
+}
+.btn-gradient:hover {
+  transform: scale(1.03);
+  box-shadow: 0 6px 28px hsl(262 83% 58% / 0.5);
+  opacity: 0.95;
+}
+
+/* ── CARD HOVER ───────────────────────────────────────────── */
+.card-hover {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+}
+
+/* ── SHIMMER SKELETON ──────────────────────────────────────── */
+.shimmer {
+  background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--border)) 50%, hsl(var(--muted)) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
 
 /* scrollbar */
 ::-webkit-scrollbar { width: 4px; height: 4px; }
